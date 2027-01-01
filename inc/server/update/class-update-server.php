@@ -749,7 +749,7 @@ class Update_Server {
 				'update_type' => $this->type,
 			)
 		);
-		$query['token'] = isset( $query['token'] ) ? $query['token'] : upserv_create_nonce();
+		$query['token'] = isset( $query['token'] ) ? $query['token'] : upserv_create_nonce( true, DAY_IN_SECONDS / 2 );
 
 		return self::add_query_arg( $query, $this->server_url );
 	}
