@@ -4,7 +4,7 @@ Donate link: https://paypal.me/frogerme
 Tags: Plugin updates, Theme updates, WordPress updates, License
 Requires at least: 6.7
 Tested up to: 7.1
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -137,6 +137,10 @@ This section describes how to install the plugin and get it working.
 3. Edit plugin settings
 
 == Changelog ==
+
+= 1.1.2 =
+* Fix [download links expiring after 30 seconds](https://github.com/Anyape/updatepulse-server/issues/7) for packages that do not require a license. Links now stay valid for 12 hours by default (thanks @huubl on GitHub).
+* Add the `upserv_download_nonce_ttl` filter so developers can set the download link lifetime in seconds for each package, with or without a license.
 
 = 1.1.1 =
 * Fix issue [Package API: add/edit reject all file uploads (get_file() compares a sanitized absolute path)](https://github.com/Anyape/updatepulse-server/issues/16) (thanks @magicoli on GitHub)

@@ -37,6 +37,14 @@ class Update_Server {
 	const LOCK_REMOTE_UPDATE_SEC = 10;
 
 	/**
+	 * Default lifetime of a download nonce in seconds.
+	 *
+	 * @var int
+	 * @since 1.1.2
+	 */
+	const DOWNLOAD_NONCE_TTL = DAY_IN_SECONDS / 2;
+
+	/**
 	 * Directory for package storage
 	 *
 	 * @var string
@@ -742,14 +750,23 @@ class Update_Server {
 
 		$this->set_type( $metadata['type'] );
 
-		$query          = $this->filter_license_download_query(
+		$query = $this->filter_license_download_query(
 			array(
 				'action'      => 'download',
 				'package_id'  => $package->slug,
 				'update_type' => $this->type,
 			)
 		);
-		$query['token'] = isset( $query['token'] ) ? $query['token'] : upserv_create_nonce( true, DAY_IN_SECONDS / 2 );
+
+		if ( ! isset( $query['token'] ) ) {
+			/** This filter is documented in inc/server/update/class-update-server.php. */
+			$ttl            = apply_filters(
+				'upserv_download_nonce_ttl',
+				self::DOWNLOAD_NONCE_TTL,
+				$query['package_id']
+			);
+			$query['token'] = upserv_create_nonce( true, $ttl );
+		}
 
 		return self::add_query_arg( $query, $this->server_url );
 	}
@@ -1530,7 +1547,20 @@ class Update_Server {
 	protected function filter_license_download_query( $query ) {
 
 		if ( upserv_is_package_require_license( $query['package_id'] ) ) {
-			$query['token']             = upserv_create_nonce( true, DAY_IN_SECONDS / 2 );
+			/**
+			 * Filters how long a package download nonce remains valid.
+			 *
+			 * @since 1.1.2
+			 * @param int    $ttl        Lifetime in seconds. Defaults to 12 hours.
+			 * @param string $package_id Package slug.
+			 * @return int Lifetime in seconds.
+			 */
+			$ttl                        = apply_filters(
+				'upserv_download_nonce_ttl',
+				self::DOWNLOAD_NONCE_TTL,
+				$query['package_id']
+			);
+			$query['token']             = upserv_create_nonce( true, $ttl );
 			$query['license_key']       = $this->license_key;
 			$query['license_signature'] = $this->license_signature;
 		}

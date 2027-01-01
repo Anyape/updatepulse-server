@@ -133,6 +133,7 @@ UpdatePulse Server offers a series of functions, actions and filters for develop
         * [upserv\_check\_remote\_package\_update\_local\_meta](#upserv_check_remote_package_update_local_meta)
         * [upserv\_check\_remote\_package\_update\_no\_local\_meta\_needs\_update](#upserv_check_remote_package_update_no_local_meta_needs_update)
         * [upserv\_remove\_package\_result](#upserv_remove_package_result)
+        * [upserv\_download\_nonce\_ttl](#upserv_download_nonce_ttl)
         * [upserv\_update\_server\_action\_download\_handled](#upserv_update_server_action_download_handled)
         * [upserv\_save\_remote\_to\_local](#upserv_save_remote_to_local)
         * [upserv\_download\_remote\_package](#upserv_download_remote_package-1)
@@ -3230,6 +3231,27 @@ Filter whether the package was removed from the file system.
 > (string) the slug of the package  
 
 ___
+### upserv_download_nonce_ttl
+
+```php
+apply_filters( 'upserv_download_nonce_ttl', int $ttl, string $package_id );
+```
+
+The update server calls this filter before creating a one-time download token for a package, whether or not it requires a license. `$ttl` defaults to 43,200 seconds (12 hours) and `$package_id` is the package slug. Return a positive integer in seconds. Existing links keep their original expiration time.
+
+This example gives new download links for `example-plugin` a 24-hour lifetime.
+
+```php
+add_filter(
+	'upserv_download_nonce_ttl',
+	function ( $ttl, $package_id ) {
+		return 'example-plugin' === $package_id ? DAY_IN_SECONDS : $ttl;
+	},
+	10,
+	2
+);
+```
+
 ### upserv_update_server_action_download_handled
 
 ```php
