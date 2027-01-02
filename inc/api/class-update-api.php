@@ -40,6 +40,13 @@ class Update_API {
 	 * @since 1.0.0
 	 */
 	protected $update_server;
+	/**
+	 * Constructor arguments of the current update server
+	 *
+	 * @var array
+	 * @since 1.1.3
+	 */
+	protected $update_server_args = array();
 
 	/**
 	 * Constructor
@@ -343,10 +350,13 @@ class Update_API {
 			return false;
 		}
 
-		$this->update_server->set_type( $type );
+		// Callbacks may download another package in the meantime, which can replace $this->update_server.
+		$update_server = $this->update_server;
 
-		if ( $force || $this->update_server->check_remote_package_update( $slug ) ) {
-			$result = $this->update_server->save_remote_package_to_local( $slug, $force );
+		$update_server->set_type( $type );
+
+		if ( $force || $update_server->check_remote_package_update( $slug ) ) {
+			$result = $update_server->save_remote_package_to_local( $slug, $force );
 		}
 
 		if ( $result ) {
@@ -356,8 +366,8 @@ class Update_API {
 			}
 
 			$meta            = upserv_get_package_metadata( $slug );
-			$meta['vcs']     = trailingslashit( $this->update_server->get_vcs_url() );
-			$meta['branch']  = $this->update_server->get_branch();
+			$meta['vcs']     = trailingslashit( $update_server->get_vcs_url() );
+			$meta['branch']  = $update_server->get_branch();
 			$meta['type']    = $type;
 			$meta['vcs_key'] = hash( 'sha256', trailingslashit( $meta['vcs'] ) . '|' . $meta['branch'] );
 			$meta['origin']  = 'vcs';
@@ -545,6 +555,8 @@ class Update_API {
 			$meta = upserv_get_package_metadata( $slug );
 
 			if ( ! isset( $meta['origin'] ) || 'manual' !== $meta['origin'] ) {
+				$this->update_server = null;
+
 				return;
 			}
 		}
@@ -596,8 +608,14 @@ class Update_API {
 			$filter_args
 		);
 
-		if ( ! isset( $this->update_server ) || ! is_a( $this->update_server, $_class_name ) ) {
-			$this->update_server = new $_class_name( ...$args );
+		// Reuse the server for the same arguments only: it holds state between the two puc_request_info_* filters.
+		if (
+			! isset( $this->update_server ) ||
+			! is_a( $this->update_server, $_class_name ) ||
+			$args !== $this->update_server_args
+		) {
+			$this->update_server      = new $_class_name( ...$args );
+			$this->update_server_args = $args;
 		}
 	}
 }
